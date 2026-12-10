@@ -12,6 +12,37 @@ How this database posts (Odoo 19, "Perpetual (at invoicing)", AVCO, continental)
 ## Fix before go-live
 
 1. **Service and expense products are expensed to Cost of Goods Sold.** About 60 product categories for services and expenses still have the default expense account **400028 Cost of Goods Sold**. Their bills land in COGS instead of the matching expense account. This covers accounting fees, Odoo, marketing, printing, licences, manufacturing services and transport. Only 8 categories point to their own account, for example 400122 for Bosta shipping. Set each category's expense account (Inventory → Configuration → Product Categories). Also, the **Purchases (BILL)** journal's default account is 400028, which bill lines without a product use. The **Untax** and **Vendo** purchase journals have no default account.
+   **Applied on staging 2026-12-10** (39 service/expense categories; goods categories stay on 400028, which is right for Anglo-Saxon). Category IDs are the same on production because staging is a copy of it; on production check each category still uses 400028 before changing it.
+
+   | Expense account | Category IDs |
+   |---|---|
+   | 400029 | 114 |
+   | 400073 | 119 |
+   | 400107 | 118 |
+   | 400110 | 157 |
+   | 400111 | 156 |
+   | 400118 | 142 |
+   | 400127 | 137 |
+   | 400133 | 138 |
+   | 400136 | 2, 158 |
+   | 400143 | 135 |
+   | 400145 | 145 |
+   | 400168 | 152 |
+   | 400169 | 151 |
+   | 400174 | 147 |
+   | 400176 | 134 |
+   | 400177 | 112 |
+   | 400181 | 113 |
+   | 400186 | 159 |
+   | 400214 | 143 |
+   | 400215 | 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 175, 176 |
+   | 400216 | 131, 132, 133 |
+   | 400217 | 140 |
+   | 400218 | 144 |
+   | 400219 | 139 |
+   | 400222 | 164 |
+
+   Still to decide (left on 400028): fixed-asset-like categories 115, 136, 141, 149, 165 and the molds in 116 (capitalise to an asset account, or expense?), 120 (raw-material analysis), 150 (manufacturing supervision), 166 (gifts in kind: customer gifts 400131 or staff benefits 400152), and 146 (sales discounts: its *income* account should probably be 500018). Shira manufacturing and packaging services (400215/400216) are expensed when billed separately; to put them into the finished-goods cost instead, bill them on the subcontracting purchase order.
 2. **Half the manufacturing components aren't tracked in stock.** 79 products are consumables, not tracked in inventory, mostly in Materials and Oils. They make up 212 of the 424 bill-of-materials lines. As a result:
    - their stock can't be loaded as opening stock and isn't valued;
    - their bills go straight to the expense account;
