@@ -57,9 +57,10 @@ The script creates a temporary server action and runs it, then removes it. The a
 ## After the reset (go-live steps)
 
 1. Review the OB entry. Its date (2026-05-17) and its reference ("from 18-5-2026") disagree: confirm the date, then post it.
-2. Fix the settings in the review (at least the "Fix before go-live" items).
+2. Fix the settings in the review (at least the "Fix before go-live" items), including its "Anglo-Saxon setup" (already done on staging).
 3. Load opening stock: Inventory → Physical Inventory, enter quantities (and lot numbers for lot-tracked products), Apply with **Accounting Date** = the opening date. The inventory adjustment location posts to **103019**, where the OB entry holds the stock value. After the adjustment, **103019 must be 0**. If it isn't, the quantities or costs differ from the opening balance.
 4. Re-create the fixed assets still owned (Accounting → Assets, from the asset models), with the depreciation already taken before the opening date.
+   Once 103019 is 0, point the "Inventory adjustment" location's valuation account to 400236 Inventory Differences (Anglo-Saxon setup, step 5).
 5. Set a lock date on the day before the opening date once the OB entry and opening stock are posted.
 6. Open new POS sessions (opening cash starts at 0).
 

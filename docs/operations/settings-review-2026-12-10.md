@@ -21,7 +21,19 @@ How this database posts (Odoo 19, "Perpetual (at invoicing)", AVCO, continental)
 3. **Products without a cost.** 12 tracked products have cost 0: BU000001–4, BU000007, Bulk FP00002/4/6/16, and the three 125 ml finished goods. Opening stock is valued at cost, and sales post COGS at cost, so set their costs before loading stock.
 4. **4 products without a category** (PK00070, RM00043, RM000027, Gift Card). They fall back to the company default accounts. Give them a category.
 5. **Deferral accounts point to the wrong accounts.** The deferred-expense account is **101004 Outstanding Receipts** and the deferred-revenue account is **201003 Credit Notes to Customers**. Use a prepaid-expense asset account and a deferred-revenue liability account (Accounting → Settings → Deferred expenses/revenues).
-6. **Stock variation account is a balance-sheet account.** 132100's variation account is **132011 Stock Variation**, a current asset. Odoo's standard charts use an expense account here. Stock closing will put inventory differences on the balance sheet instead of in profit and loss. The accountant should confirm before the first stock closing. 132100's closing expense account is 400080 Raw Materials.
+6. **Stock variation account is a balance-sheet account.** 132100's variation account was **132011 Stock Variation**, a current asset, and its closing expense account was 400080 Raw Materials (archived, off-balance). Together they made the stock closing post the continental "purchases vs change in stock" split, with the stock change on a balance-sheet account. **Decision (owner, 2026-12-10): work Anglo-Saxon.** Applied on staging; see "Anglo-Saxon setup" below.
+
+## Anglo-Saxon setup (applied on staging 2026-12-10; repeat on production)
+
+In Odoo 19 with "Perpetual (at invoicing)" the cost of goods sold is already posted at invoicing and purchases go to stock, which is the Anglo-Saxon principle. The company's "Use Anglo-Saxon accounting" flag only adds price-difference lines on bills for standard-cost products and makes invoiced POS orders deliver immediately. It is not in the Settings screens in Odoo 19. The continental part was the stock-closing configuration of 132100. Changes:
+
+1. New account **400236 Inventory Differences** (Arabic "فروق المخزون"), type cost of revenue. 400224 was already used.
+2. On **132100**: variation account **132011 → 400236**; closing expense account **400080 → empty** (turns the continental step of the closing off). Stock closing now posts only the real difference between the stock value and 132100, to 400236.
+3. **132011** archived (it had no entries).
+4. Company **Use Anglo-Saxon accounting = on**.
+5. Still to do, **after opening stock is loaded and 103019 is 0**: set the valuation account of the "Inventory adjustment" location to **400236**, so later count differences and scraps reach profit and loss.
+
+On production the same changes are made in the screens (Accounting → Chart of Accounts, in debug mode for the variation/expense fields on 132100) or with the same small server action, after checking that 400236 is still free there.
 
 ## Check with the accountant
 
