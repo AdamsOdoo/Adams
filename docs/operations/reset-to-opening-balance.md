@@ -58,11 +58,31 @@ The script creates a temporary server action and runs it, then removes it. The a
 
 1. Review the OB entry. Its date (2026-05-17) and its reference ("from 18-5-2026") disagree: confirm the date, then post it.
 2. Fix the settings in the review (at least the "Fix before go-live" items), including its "Anglo-Saxon setup" (already done on staging).
-3. Load opening stock: Inventory → Physical Inventory, enter quantities (and lot numbers for lot-tracked products), Apply with **Accounting Date** = the opening date. The inventory adjustment location posts to **103019**, where the OB entry holds the stock value. After the adjustment, **103019 must be 0**. If it isn't, the quantities or costs differ from the opening balance.
+3. Load opening stock as **draft counts** with `scripts/load_opening_stock.py` (see "Opening stock" below), then a user checks them in Inventory → Physical Inventory and clicks **Apply All**. The counts carry the OB entry's date as accounting date. The inventory adjustment location posts to **103019**, where the OB entry holds the stock value; after Apply All, 103019 should be 0. With the staging sheet it will not be (see below).
 4. Re-create the fixed assets still owned (Accounting → Assets, from the asset models), with the depreciation already taken before the opening date.
-   Once 103019 is 0, point the "Inventory adjustment" location's valuation account to 400236 Inventory Differences (Anglo-Saxon setup, step 5).
+   Once opening stock is applied and 103019 is settled, point the "Inventory adjustment" location's valuation account to 400236 Inventory Differences (Anglo-Saxon setup, step 5).
 5. Set a lock date on the day before the opening date once the OB entry and opening stock are posted.
 6. Open new POS sessions (opening cash starts at 0).
+
+## Opening stock
+
+Source: the owner's workbook "Adams - Opening Stock.xlsx", sheet "Copy of Copy of Sheet1 1" (266 rows, 93 products, 23 locations). The workbook is business data: keep it private, never commit it.
+
+Owner decisions (2026-12-10): costs come from the sheet; no lot tracking (everything by quantity); load as draft even though the value differs from the OB entry; archived shrink products are replaced by their active copies (unit = 1 kg of film, consumed in pieces); the Gym Pouch (FP00009) kit becomes a manufacturing bill of materials so the pouch is stocked as itself.
+
+```bash
+python3 scripts/load_opening_stock.py --url https://<host> --db <db> --xlsx <workbook> --manufacture FP00009 dry-run
+```
+
+```bash
+python3 scripts/load_opening_stock.py --url https://<host> --db <db> --xlsx <workbook> --manufacture FP00009 execute --confirm-db <db>
+```
+
+It runs in one transaction and changes, before creating the counts: 20 products to "Track Inventory", lot tracking off on every lot-tracked product (13), 35 product costs to the sheet cost, the Gym Pouch BoM from kit to manufacturing, and 3 BoM lines from the archived Shrink-125 ml to the active one. The 5 bundles (BU00001–4, BU00006) are kits, so they are loaded as their components.
+
+Result on staging: 251 draft counts, 88 products, accounting date 2026-05-17, value at cost **4,144,019.67** (sheet 4,144,013.66 + 6.01 rounding in the bundles' components). Nothing applied: no stock moves and no journal entries.
+
+**Open point before Apply All:** the OB entry puts **3,976,056.10** of stock on 103019, the counts are worth **4,144,019.67**, so 103019 would end at **-167,963.57**. Either the sheet or the OB entry needs correcting. The Gym Pouch BoM has only the bag as component; add its real components before manufacturing it.
 
 ## Staging run, 2026-12-10
 
